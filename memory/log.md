@@ -1085,3 +1085,11 @@ GitHub Actions hết phút miễn phí của tháng (repo private, gói Free); m
   - ảnh gốc dời sang `apps/web/scripts/wheel-art/`; `wheel-blur.py` đọc từ đó, ảnh nhòe giữ nguyên byte.
 - Ảnh của chunk vòng quay tăng 97 → 206 KB (không thuộc startup; budget `/` 122,66 / 125 KiB).
 - Chi tiết: [design/lucky-draw §2–3](wiki/design/lucky-draw.md). Muốn nét hơn nữa cần ảnh thiết kế gốc lớn hơn từ EM.
+
+## [2026-11-28] ship | Staging: viền vòng quay rõ (deploy 7ac459b)
+- Frontend-only. Deploy 7ac459b (#217): khung cắt sạch ở viền vàng, ảnh gấp đôi, bỏ mask `--texture-wheel-fade`.
+- Kiểm tra sau deploy:
+  - entry `index-DmqXlTry.js`;
+  - chunk `LuckyDrawPage-lTTA-wtn.js` tham chiếu `wheel-frame-Dau7ZnDH.webp` (200, 132.596 B) và `wheel-disk-CHZKNvGg.webp` (200, 73.054 B), đúng ảnh 932 / 752 px;
+  - CSS màn không còn `wheel-fade`;
+  - `/api/v1/health` 200, `/api/v1/lucky-draws` 401, `/vong-quay` 200.
