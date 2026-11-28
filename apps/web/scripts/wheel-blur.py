@@ -1,6 +1,6 @@
 """Make the lucky draw wheel's rotational motion blur (design/lucky-draw.md §3).
 
-The disk art (src/features/lucky-draw/assets/wheel-disk.webp) averaged over N copies rotated
+The disk art (scripts/wheel-art/wheel-disk.webp, the 376 px crop) averaged over N copies rotated
 about its centre across SPREAD degrees, in linear light so the gold highlights smear the way a
 camera would see them. The result, wheel-disk-blur.webp, sits on the turning disk and fades out
 as the wheel slows (lucky-draw.css `ld-wheel-blur`): what the eye expects of a fast wheel instead of
@@ -15,7 +15,7 @@ import numpy as np
 from PIL import Image
 
 ASSETS = Path(__file__).resolve().parent.parent / "src" / "features" / "lucky-draw" / "assets"
-SOURCE = ASSETS / "wheel-disk.webp"
+SOURCE = Path(__file__).resolve().parent / "wheel-art" / "wheel-disk.webp"
 TARGET = ASSETS / "wheel-disk-blur.webp"
 # About one frame of the fastest spin at 60 Hz (angles.ts `SPIN`: ~12 degrees a frame at its peak).
 SPREAD = 10.0

@@ -1072,3 +1072,16 @@ GitHub Actions hết phút miễn phí của tháng (repo private, gói Free); m
 - Đo trên máy EM: Chrome chạy GPU NVIDIA (D3D11), máy đang cắm sạc, không bật reduced motion, màn 120 Hz. Không phải do cài đặt Chrome.
 - Kiểm tra sau deploy: entry `index-CNngsr-4.js`; chunk `LuckyDrawPage-CW48kQTJ.js` có curve mới và tham chiếu `wheel-disk-blur-*.webp` (200); health 200, `/lucky-draws` 401, `/vong-quay` 200.
 - Dữ liệu thử trên staging: chương trình "Mừng Xuân 2027", 60 người (36 nữ, 24 nam, tên giả), 6 giải / 20 suất, tạo qua API bằng phiên của EM.
+
+## [2026-11-28] build | Vòng quay: viền rõ, không còn quầng nhòe
+- EM: "cái viền nó bị mờ chứ không full 1 cái vòng rõ ràng" ([raw](raw/2026-11-28-em-wheel-rim-blurry.md)). Nguyên nhân:
+  - quầng cam nửa trong suốt nướng sẵn trong ảnh khung;
+  - mask `--texture-wheel-fade` làm mờ 7 % ngoài cùng;
+  - ảnh 466 px bị phóng 1,37× trên máy EM, ~2× khi trình chiếu.
+- PR `fix/wheel-rim-crisp` (web-only), script mới `apps/web/scripts/wheel-cutout.py`:
+  - khung cắt sạch ở vòng tròn viền, khớp trên 340/360 tia, sd ~1 px; giữ kim và ba bông sen nhô ra;
+  - khung và mặt gấp đôi (932 × 962 / 752², Lanczos);
+  - bỏ mask và token `--texture-wheel-fade`;
+  - ảnh gốc dời sang `apps/web/scripts/wheel-art/`; `wheel-blur.py` đọc từ đó, ảnh nhòe giữ nguyên byte.
+- Ảnh của chunk vòng quay tăng 97 → 206 KB (không thuộc startup; budget `/` 122,66 / 125 KiB).
+- Chi tiết: [design/lucky-draw §2–3](wiki/design/lucky-draw.md). Muốn nét hơn nữa cần ảnh thiết kế gốc lớn hơn từ EM.
