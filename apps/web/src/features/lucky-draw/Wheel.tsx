@@ -22,7 +22,8 @@ const LATE_MS = 200;
 
 /**
  * The lotus wheel of the EM's design: the turning disk under the still gold frame (two images placed
- * by the original crop's ratios, `lucky-draw.css`). Not a control: the "Quay" button drives it.
+ * by the original crop's ratios, `lucky-draw.css`; twice the crop, the frame cut clean at its gold
+ * rim, by scripts/wheel-cutout.py). Not a control: the "Quay" button drives it.
  * Each press is one eased CSS transition to a sector chosen at the press, like the prototype. It
  * always turns, reduced motion included (EM: the spin is the content of a draw; useSpin picks the
  * gentler timing then): the transition is set `!important` inline, above the app-wide rule that
@@ -86,10 +87,10 @@ export function Wheel({
   return (
     <div className="ld-wheel" role="img" aria-label="Vòng quay tám cánh sen">
       <div ref={disk} className="ld-wheel-disk">
-        <img src={diskUrl} alt="" width={376} height={376} draggable={false} decoding="async" />
+        <img src={diskUrl} alt="" width={752} height={752} draggable={false} decoding="async" />
         <img ref={blur} className="ld-wheel-blur" src={blurUrl} alt="" width={376} height={376} draggable={false} decoding="async" />
       </div>
-      <img className="ld-wheel-frame" src={frameUrl} alt="" width={466} height={481} draggable={false} decoding="async" />
+      <img className="ld-wheel-frame" src={frameUrl} alt="" width={932} height={962} draggable={false} decoding="async" />
     </div>
   );
 }
