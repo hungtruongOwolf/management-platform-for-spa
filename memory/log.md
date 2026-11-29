@@ -1109,3 +1109,9 @@ GitHub Actions hết phút miễn phí của tháng (repo private, gói Free); m
   - entry `index-DoKeDExD.js`;
   - chunk `LuckyDrawPage-DvvlfM44.js` tham chiếu đúng ba ảnh: `wheel-frame-DDiHOEbK.webp` (200, 139.262 B), `wheel-disk-DtWwAjWT.webp` (200, 82.612 B), `wheel-disk-blur-D5voknQe.webp` (200, 14.550 B);
   - `/api/v1/health` 200, `/api/v1/lucky-draws` 401, `/vong-quay` 200.
+
+## [2026-11-29] build | Vòng quay: cú quay 10 s
+- EM sau khi thử staging: "tăng lên 10s cho vòng quay đi" ([raw](raw/2026-11-29-em-spin-10s.md)).
+- `SPIN_MS` 6000 → 10000; cú quay thường 5 → 8 vòng để tốc độ đỉnh giữ như cũ (~11,4°/khung ở 60 Hz, test trần 13°); vòng cuối ~4,8 s (test ≥ 4,5 s). Reduced motion vẫn 3 vòng, cùng 10 s. Keyframe nhòe giữ nguyên tỉ lệ (đậm tới ~3 s, tắt ở ~5,8 s).
+- E2E: popup chờ 20 s (thay 15 s), test chính 170 s (thay 150 s; ba cú quay trên UI).
+- Chi tiết: [spec AC4.3](wiki/product/specs/lucky-draw.md), [design/lucky-draw](wiki/design/lucky-draw.md).

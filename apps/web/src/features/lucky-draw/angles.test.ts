@@ -31,8 +31,8 @@ describe("wheel angles", () => {
     }
   });
 
-  it("lasts 6 s (EM); reduced motion is gentler, without blur, but still turns", () => {
-    expect(SPIN_MS).toBe(6000);
+  it("lasts 10 s (EM); reduced motion is gentler, without blur, but still turns", () => {
+    expect(SPIN_MS).toBe(10_000);
     expect(SPIN.ms).toBe(SPIN_MS);
     expect(GENTLE.ms).toBe(SPIN_MS);
     expect(GENTLE.turns).toBeGreaterThanOrEqual(2);
@@ -49,9 +49,9 @@ describe("wheel angles", () => {
       const at = curve(timing.ease);
       const steps = Array.from({ length: frames }, (_, i) => (at((i + 1) / frames) - at(i / frames)) * total);
       expect(Math.max(...steps)).toBeLessThanOrEqual(13);
-      // Suspense: the last full turn takes at least 3 s.
+      // Suspense: the last full turn takes at least 4.5 s.
       const lastTurn = steps.reduceRight((acc, step, i) => (acc.deg < 360 ? { deg: acc.deg + step, from: i } : acc), { deg: 0, from: frames }).from;
-      expect(((frames - lastTurn) / 60) * 1000).toBeGreaterThanOrEqual(3000);
+      expect(((frames - lastTurn) / 60) * 1000).toBeGreaterThanOrEqual(4500);
     }
   });
 

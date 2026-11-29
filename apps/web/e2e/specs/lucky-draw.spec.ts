@@ -89,7 +89,7 @@ const overflowWhileTurning = (page: Page, ms: number) =>
  * Presses `press` (the stage's "Quay" or the popup's "Quay tiếp") and checks, in the real browser,
  * that the wheel's disk turns while the popup waits; then waits for spin number `seq`'s popup and
  * returns the winner's name. `probeMs`: when to sample the turn (shorter for the gentle spin). A
- * spin lasts 6 s (angles.ts `SPIN_MS`), so the popup gets 15 s. `fits`: the page fits the screen,
+ * spin lasts 10 s (angles.ts `SPIN_MS`), so the popup gets 20 s. `fits`: the page fits the screen,
  * and must keep fitting every frame of the turn (EM "giật giật": the turned square disk once pushed
  * a scrollbar in and out, and the whole page jumped sideways).
  */
@@ -106,7 +106,7 @@ async function spinOnce(page: Page, press: Locator, seq: number, probeMs = 700, 
   // Still turning: no winner yet.
   await expect(winner(page)).toBeHidden();
   await expect(page.getByText("Đang quay…").first()).toBeVisible();
-  await expect(winner(page)).toBeVisible({ timeout: 15_000 });
+  await expect(winner(page)).toBeVisible({ timeout: 20_000 });
   await expect(winner(page).getByText(`Lượt ${String(seq)}`, { exact: true })).toBeVisible();
   return (await winner(page).locator(".ld-winner-name").innerText()).trim();
 }
@@ -126,7 +126,7 @@ async function signInAsManager(browser: Browser): Promise<Page> {
 /** "Vòng quay may mắn" (spec lucky-draw, architecture/lucky-draw.md §4) on the real API. */
 test.describe("vòng quay may mắn", () => {
   test("the owner runs a draw to the end, forfeits a winner, spins again, then deletes it", async ({ page }) => {
-    test.setTimeout(150_000);
+    test.setTimeout(170_000);
     const name = `Tri ân E2E ${String(Date.now()).slice(-6)}`;
     await page.setViewportSize({ width: 1280, height: 900 });
 
@@ -194,13 +194,13 @@ test.describe("vòng quay may mắn", () => {
     await winner(page).getByRole("button", { name: "Đóng", exact: true }).click();
     await expect(winner(page)).toBeHidden();
 
-    // Spins 2 and 3 through the API (each wheel spin takes 6 s); the page shows them once reloaded.
+    // Spins 2 and 3 through the API (each wheel spin takes 10 s); the page shows them once reloaded.
     await spinByApi(page, drawId, "Gội đầu E2E");
     await spinByApi(page, drawId, "Cổ vai gáy E2E");
     await page.reload();
     await expect(stage(page).getByText("Cổ vai gáy E2E", { exact: true })).toBeVisible();
 
-    // Reduced motion still spins, gentler (3 turns in the same 6 s); on a phone.
+    // Reduced motion still spins, gentler (3 turns in the same 10 s); on a phone.
     await page.emulateMedia({ reducedMotion: "reduce" });
     await page.setViewportSize({ width: 390, height: 844 });
     await spinOnce(page, stage(page).getByRole("button", { name: "Quay tiếp" }), 4, 500);
