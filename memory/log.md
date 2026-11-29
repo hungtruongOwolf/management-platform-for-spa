@@ -1093,3 +1093,12 @@ GitHub Actions hết phút miễn phí của tháng (repo private, gói Free); m
   - chunk `LuckyDrawPage-lTTA-wtn.js` tham chiếu `wheel-frame-Dau7ZnDH.webp` (200, 132.596 B) và `wheel-disk-CHZKNvGg.webp` (200, 73.054 B), đúng ảnh 932 / 752 px;
   - CSS màn không còn `wheel-fade`;
   - `/api/v1/health` 200, `/api/v1/lucky-draws` 401, `/vong-quay` 200.
+
+## [2026-11-28] build | Vòng quay: chóp kim cắt theo hình của nó, ảnh nguồn nét hơn
+- EM khoanh vùng trên đầu kim: "nó bị mất cái phần trên chóp" ([raw](raw/2026-11-28-em-wheel-pointer-top.md)). Chóp còn nguyên, nhưng hai mẩu quầng đặc sát chóp bị cắt thẳng, nhìn như xén.
+- PR `fix/wheel-pointer-clean` (web-only):
+  - chóp kim cắt bằng nửa ellipse khớp viền vàng của chóp (sd 0,5 px), không theo alpha;
+  - nguồn `apps/web/scripts/wheel-art/` đổi sang ảnh trong `vien-phuc-wheel.zip` của EM (cùng kích thước, nén nhẹ, alpha 256 mức). Với ảnh này ngưỡng sen là alpha ≥ 240, opening 3 px; vòng khớp lại 228,0 / 251,0 / R 212,7;
+  - ảnh nhòe sinh lại từ mặt mới.
+- Ảnh: khung 135 KB, mặt 80 KB, nhòe 14 KB.
+- Chi tiết: [design/lucky-draw §2–3](wiki/design/lucky-draw.md).
