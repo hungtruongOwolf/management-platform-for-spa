@@ -48,8 +48,20 @@ fn visits_on(day: Date, rng: &mut Rng) -> usize {
     }
 }
 
+/// Today's scripted cases: one void, one "Sửa lượt" with money, one without.
+const TODAY_SCRIPTS: [Script; 3] = [Script::Void, Script::Correct, Script::Edit];
+
+/// A customer whose visits may be cancelled or corrected: not a paper-book customer, a walk-in, or
+/// the customer of the voided package sale.
+fn scriptable(c: usize, people: &[Person]) -> bool {
+    c >= PAPER_CUSTOMERS && c != RESALE_CUSTOMER && people[c].segment != Segment::WalkIn
+}
+
 /// The calendar. `today_minutes` are the times of today's visits (up to now, chosen by the
-/// caller from the clock); their count is today's number of visits.
+/// caller from the clock); their count is today's number of visits, raised when needed so today
+/// has a customer for each of its scripted cases. Early in the day there are only three visits and
+/// two are the fixed customers, so the third alone could not carry the three cases, and when it was
+/// a paper-book customer today had nothing to cancel (CI runs at 00:21 and 08:21 in Vietnam).
 pub fn schedule(
     window: Window,
     people: &[Person],
@@ -83,7 +95,11 @@ pub fn schedule(
         } else {
             visits_on(day, rng)
         };
-        while chosen.len() < wanted {
+        let short_of_scripts = |chosen: &[usize]| {
+            is_today
+                && chosen.iter().filter(|c| scriptable(**c, people)).count() < TODAY_SCRIPTS.len()
+        };
+        while chosen.len() < wanted || short_of_scripts(&chosen) {
             let pool: Vec<(usize, u32)> = people
                 .iter()
                 .enumerate()
@@ -157,12 +173,11 @@ fn spread_today(minutes: &[u32], n: usize) -> Vec<u32> {
 
 /// Marks the few visits that are cancelled or corrected, and today's scripted ones.
 fn script(window: Window, people: &[Person], out: &mut Schedule, rng: &mut Rng) {
-    let eligible = |c: usize| c >= PAPER_CUSTOMERS && people[c].segment != Segment::WalkIn;
     let mut past: Vec<(usize, usize)> = Vec::new();
     let mut today: Vec<(usize, usize)> = Vec::new();
     for (c, visits) in out.iter().enumerate() {
         for (k, v) in visits.iter().enumerate() {
-            if !eligible(c) || c == RESALE_CUSTOMER {
+            if !scriptable(c, people) {
                 continue;
             }
             if v.day < window.today {
@@ -187,7 +202,7 @@ fn script(window: Window, people: &[Person], out: &mut Schedule, rng: &mut Rng) 
             out[c][k].script = kind;
         }
     }
-    for kind in [Script::Void, Script::Correct, Script::Edit] {
+    for kind in TODAY_SCRIPTS {
         if !today.is_empty() {
             let (c, k) = today.swap_remove(rng.below(today.len()));
             out[c][k].script = kind;
@@ -281,6 +296,29 @@ mod tests {
             s[RESALE_CUSTOMER].last().map(|v| v.script),
             Some(Script::WrongSaleVoided)
         );
+    }
+
+    #[test]
+    fn today_has_its_cases_even_early_in_the_day() {
+        // Runs at 00:21 and 08:21 in Vietnam (CI 2026-11-28 17:21Z, 2026-11-29 01:21Z): three visits
+        // today, two of them the fixed customers.
+        let today = Date::new(2026, 11, 29).ok().unwrap_or_default();
+        let w = Window::new(today, 3);
+        for seed in 0..40 {
+            let mut rng = Rng::new(seed);
+            let people = people(w, 220, &mut rng);
+            for minutes in [[0, 10, 20], [475, 490, 500]] {
+                let s = schedule(w, &people, &minutes, &mut rng);
+                for kind in TODAY_SCRIPTS {
+                    assert!(
+                        s.iter()
+                            .flatten()
+                            .any(|v| v.script == kind && v.day == today),
+                        "seed {seed}, minutes {minutes:?}: no {kind:?} today"
+                    );
+                }
+            }
+        }
     }
 
     #[test]
