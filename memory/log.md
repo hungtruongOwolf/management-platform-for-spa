@@ -1153,3 +1153,10 @@ GitHub Actions hết phút miễn phí của tháng (repo private, gói Free); m
   - phủ kín cửa sổ, không cuộn, sidebar / topbar `display: none`, không fullscreen;
   - popup nằm trên, Esc chỉ đóng popup; "Thoát" về trang, focus vào "Trình chiếu".
 - Lint, typecheck, vitest web 678.
+
+## [2026-11-29] ship | Staging: trình chiếu là một trang trong app (deploy 4ca8677)
+- Deploy 4ca8677: #225 (trình chiếu `?xem=trinh-chieu`, ẩn khung app, không còn Fullscreen API), gồm cả #224 (bị #225 thay hẳn). Chạy một lần là qua.
+- Kiểm tra sau deploy:
+  - entry `index-p6jf99aS.js` có `data-bare`;
+  - chunk `LuckyDrawPage-xZdrewcF.js` có `xem` / `trinh-chieu`, không còn `requestFullscreen`;
+  - `/api/v1/health` 200, `/api/v1/lucky-draws` 401, `/vong-quay` 200.
