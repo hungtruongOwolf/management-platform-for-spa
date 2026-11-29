@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useId, type RefObject } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState, type RefObject } from "react";
 import { useModalDialog } from "../../components/useModalDialog";
 import { Stage } from "./Stage";
 import type { LuckyDrawDetail, Prize } from "./types";
@@ -25,26 +25,40 @@ export function Presentation({
   onPick: (prizeId: string) => void;
   onClose: () => void;
 }) {
-  const ref = useModalDialog(true);
+  // Shown once the page is fullscreen (or refused it): fullscreen puts the page in the top layer, and
+  // Safari paints it over a dialog shown before it (the EM's MacBook 2026-11-29: the page's empty
+  // stage card over the wheel). Shown after, the dialog is above it in every browser.
+  const [ready, setReady] = useState(false);
+  const ref = useModalDialog(ready);
   const titleId = useId();
   const leave = useEffectEvent(onClose);
+  // Asked once per presentation. A second request (StrictMode runs the effect twice) has no user
+  // gesture left and is refused at once, which would show the dialog before the page is fullscreen.
+  const fullscreen = useRef<Promise<boolean> | null>(null);
 
   useEffect(() => {
     const root = document.documentElement;
     let entered = false;
+    let live = true;
     const left = () => {
       if (entered && !document.fullscreenElement) leave();
     };
     document.addEventListener("fullscreenchange", left);
-    if (typeof root.requestFullscreen === "function")
-      root.requestFullscreen().then(
-        () => {
-          entered = true;
-        },
-        // Refused (iframe, iOS Safari): the dialog still covers the window.
-        () => undefined,
-      );
+    fullscreen.current ??=
+      typeof root.requestFullscreen === "function"
+        ? root.requestFullscreen().then(
+            () => true,
+            // Refused (iframe, iOS Safari): the dialog still covers the window.
+            () => false,
+          )
+        : Promise.resolve(false);
+    void fullscreen.current.then((ok) => {
+      if (!live) return;
+      entered = ok;
+      setReady(true);
+    });
     return () => {
+      live = false;
       document.removeEventListener("fullscreenchange", left);
       if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
     };

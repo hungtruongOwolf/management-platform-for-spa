@@ -1,4 +1,5 @@
 import { focusManager } from "@tanstack/react-query";
+import { StrictMode } from "react";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -570,6 +571,68 @@ describe("program (US1, US7)", () => {
       expect(open).toHaveFocus();
     });
     expect(screen.queryByRole("dialog", { name: "Tri ân 20/11" })).not.toBeInTheDocument();
+  });
+
+  it("opens the presentation only once the page is fullscreen, so it sits above the page (EM: Safari)", async () => {
+    // Top-layer order: Safari paints the fullscreen page over a dialog shown before it (the EM's
+    // MacBook 2026-11-29: an empty stage card where the wheel should be). jsdom has neither API.
+    // In StrictMode, as the app runs: the effect runs twice, and like a browser the stub refuses a
+    // second request at once (the click's user gesture is spent).
+    const order: string[] = [];
+    let enter: () => void = () => undefined;
+    const root = document.documentElement;
+    const showModal = vi.fn(function (this: HTMLDialogElement) {
+      order.push("dialog");
+      this.setAttribute("open", "");
+    });
+    root.requestFullscreen = vi.fn(() => {
+      order.push("fullscreen");
+      if (order.filter((o) => o === "fullscreen").length > 1) return Promise.reject(new TypeError("no user gesture"));
+      return new Promise<void>((resolve) => {
+        enter = resolve;
+      });
+    });
+    // jsdom may lack showModal: swap the property itself and put back what was there.
+    const before = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "showModal");
+    Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true, writable: true, value: showModal });
+    try {
+      fakeApi(OWNER, [DRAW]);
+      const user = userEvent.setup();
+      render(
+        <StrictMode>
+          <App history={createMemoryHistory({ initialEntries: [`/vong-quay/${D1}`] })} />
+        </StrictMode>,
+      );
+      await user.click(await screen.findByRole("button", { name: "Trình chiếu" }));
+      expect(order).toEqual(["fullscreen"]);
+      expect(screen.queryByRole("dialog", { name: "Tri ân 20/11" })).not.toBeInTheDocument();
+      await act(async () => {
+        enter();
+        await Promise.resolve();
+      });
+      expect(order).toEqual(["fullscreen", "dialog"]);
+      expect(await screen.findByRole("dialog", { name: "Tri ân 20/11" })).toBeInTheDocument();
+    } finally {
+      // jsdom has no Fullscreen API: drop the stub so the other tests see none.
+      Reflect.deleteProperty(root, "requestFullscreen");
+      if (before) Object.defineProperty(HTMLDialogElement.prototype, "showModal", before);
+      else Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
+    }
+  });
+
+  it("a refused fullscreen still opens the presentation over the window", async () => {
+    const root = document.documentElement;
+    root.requestFullscreen = vi.fn(() => Promise.reject(new TypeError("not allowed")));
+    try {
+      fakeApi(OWNER, [DRAW]);
+      const user = userEvent.setup();
+      at(`/vong-quay/${D1}`);
+      await user.click(await screen.findByRole("button", { name: "Trình chiếu" }));
+      expect(await screen.findByRole("dialog", { name: "Tri ân 20/11" })).toBeInTheDocument();
+    } finally {
+      // jsdom has no Fullscreen API: drop the stub so the other tests see none.
+      Reflect.deleteProperty(root, "requestFullscreen");
+    }
   });
 
   it("the side column's tabs move with ← →, keep the choice in the URL, and show their counts", async () => {

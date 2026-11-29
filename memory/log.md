@@ -1127,3 +1127,10 @@ GitHub Actions hết phút miễn phí của tháng (repo private, gói Free); m
 - Kiểm tra sau deploy:
   - entry `index-_nQFhju5.js`, chunk `LuckyDrawPage-BajSyy3o.js` có `1e4` (`SPIN_MS`), `turns:8` (cú quay thường), `turns:3` (reduced motion);
   - `/api/v1/health` 200, `/api/v1/lucky-draws` 401, `/vong-quay` 200.
+
+## [2026-11-29] build | Vòng quay: trình chiếu nằm trên trang ở Safari
+- EM ([raw](raw/2026-11-29-em-presentation-other-machine.md)): trên MacBook Air, bấm "Trình chiếu" chỉ thấy trang, khung sân khấu trống.
+- Dựng lại: mock API + Vite + Playwright **WebKit** (EM cho tải, WebKit 27.2) ở 1440×900, 1280×800, 1920×1080. Kết quả đỏ: điểm giữa màn là `.ld-stage` của trang, không phải hộp thoại. Chromium xanh. Bỏ `requestFullscreen` thì WebKit xanh.
+- Nguyên nhân: hộp thoại `showModal()` trước, rồi `documentElement.requestFullscreen()` đưa trang vào top layer **sau** nó, và WebKit vẽ trang lên trên. Probe: hộp thoại mở *sau* khi trang toàn màn hình thì nằm trên, ở cả WebKit lẫn Chromium. Lần sửa đầu (chờ promise) vẫn đỏ trên bản dev: StrictMode xin lần hai, bị từ chối ngay vì hết user gesture, nên hộp thoại mở sớm.
+- Sửa `Presentation.tsx`: xin toàn màn hình một lần (`useRef` giữ promise), mở hộp thoại khi promise xong (vào được hoặc bị từ chối).
+- Test: `LuckyDraw.test.tsx` +2 (thứ tự fullscreen → dialog trong StrictMode, stub từ chối lần xin thứ hai; bị từ chối vẫn mở). Mutation-check: code cũ và bản sửa không có `??=` đều đỏ. Playwright WebKit + Chromium 3 cỡ màn xanh; quay trong trình chiếu thì popup người trúng nằm trên; "Thoát trình chiếu" thoát toàn màn hình, focus về nút. Lint, typecheck, vitest web 678.
