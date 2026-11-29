@@ -1102,3 +1102,10 @@ GitHub Actions hết phút miễn phí của tháng (repo private, gói Free); m
   - ảnh nhòe sinh lại từ mặt mới.
 - Ảnh: khung 135 KB, mặt 80 KB, nhòe 14 KB.
 - Chi tiết: [design/lucky-draw §2–3](wiki/design/lucky-draw.md).
+
+## [2026-11-28] ship | Staging: chóp kim gọn, ảnh nguồn nét hơn (deploy 70258f9)
+- Frontend-only. Deploy 70258f9 (#219). Lần deploy đầu Vercel báo "Not authorized" (exit 1), lần thử lại qua.
+- Kiểm tra sau deploy:
+  - entry `index-DoKeDExD.js`;
+  - chunk `LuckyDrawPage-DvvlfM44.js` tham chiếu đúng ba ảnh: `wheel-frame-DDiHOEbK.webp` (200, 139.262 B), `wheel-disk-DtWwAjWT.webp` (200, 82.612 B), `wheel-disk-blur-D5voknQe.webp` (200, 14.550 B);
+  - `/api/v1/health` 200, `/api/v1/lucky-draws` 401, `/vong-quay` 200.
