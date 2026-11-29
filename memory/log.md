@@ -1121,3 +1121,9 @@ GitHub Actions hết phút miễn phí của tháng (repo private, gói Free); m
 - Nguyên nhân: số lượt hôm nay theo giờ chạy (`today_minutes`). Lúc 00:21 hay 08:21 giờ VN chỉ có 3 lượt, 2 lượt là khách cố định (khách 0, khách bán lại gói), nên chỉ một lượt bốc ngẫu nhiên gánh cả ba kịch bản hủy / "Sửa lượt" có tiền / không tiền. Khi lượt đó là khách sổ giấy, hôm nay không có gì để hủy.
 - Sửa `demo/plan.rs`: hôm nay bốc thêm khách tới khi đủ 3 khách được phép có kịch bản (`scriptable`: không phải khách sổ giấy, vãng lai, hay khách bán lại gói). Test unit mới: 40 seed × (00:00–00:20, 07:55–08:20), cả ba kịch bản đều có hôm nay.
 - Local: build Rust bị dừng vì máy thiếu RAM; test Rust chạy trên CI.
+
+## [2026-11-29] ship | Staging: cú quay 10 s (deploy b4a80be)
+- Deploy b4a80be: gồm #221 (cú quay 10 s, 8 vòng) và #222 (demo seed, nên Vercel build lại cả API Rust). Lần đầu lệnh deploy bị chế độ tự động chặn; EM duyệt ("deploy đi"), chạy một lần là qua.
+- Kiểm tra sau deploy:
+  - entry `index-_nQFhju5.js`, chunk `LuckyDrawPage-BajSyy3o.js` có `1e4` (`SPIN_MS`), `turns:8` (cú quay thường), `turns:3` (reduced motion);
+  - `/api/v1/health` 200, `/api/v1/lucky-draws` 401, `/vong-quay` 200.
