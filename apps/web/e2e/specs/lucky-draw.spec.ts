@@ -248,11 +248,16 @@ test.describe("vòng quay may mắn", () => {
     await openTab(page, "Giải thưởng");
     await expect(prizes(page).getByRole("button", { name: /^Cổ vai gáy E2E/ })).toContainText("Còn 1/2 suất");
 
-    // US7: the presentation; the popup opens over it, TV size; then both close.
+    // US7: the presentation, the page over the whole window in the same tab (no dialog, no
+    // fullscreen: EM 2026-11-29); the popup opens over it, TV size; then both close.
     const present = page.getByRole("button", { name: "Trình chiếu" });
     await present.click();
-    const show = page.getByRole("dialog", { name });
+    const show = page.getByRole("region", { name });
     await expect(show.getByRole("button", { name: "Thoát trình chiếu" })).toBeVisible();
+    await expect(page).toHaveURL(/[?&]xem=trinh-chieu/);
+    await expect(page.getByRole("navigation", { name: "Chính" })).toBeHidden();
+    expect(await show.boundingBox()).toEqual({ x: 0, y: 0, width: 1280, height: 900 });
+    expect(await page.evaluate(() => document.fullscreenElement)).toBeNull();
     await expectAccessible(page, "lucky-draw-presentation");
     await expect(show.getByRole("combobox", { name: "Giải đang quay" })).toHaveValue(/.+/);
     const again = await spinOnce(page, show.getByRole("button", { name: "Quay tiếp" }), 5, 500);
@@ -263,6 +268,8 @@ test.describe("vòng quay may mắn", () => {
     await expect(winner(page)).toBeHidden();
     await show.getByRole("button", { name: "Thoát trình chiếu" }).click();
     await expect(present).toBeFocused();
+    await expect(page.getByRole("navigation", { name: "Chính" })).toBeVisible();
+    await expect(page).not.toHaveURL(/xem=/);
 
     // Phones: one column, nothing sideways.
     await page.setViewportSize({ width: 390, height: 844 });

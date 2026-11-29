@@ -1,5 +1,4 @@
 import { focusManager } from "@tanstack/react-query";
-import { StrictMode } from "react";
 import { createMemoryHistory } from "@tanstack/react-router";
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -557,82 +556,98 @@ describe("program (US1, US7)", () => {
     expect(api.calls.find((c) => c.method === "PUT")?.headers["If-Match"]).toBe('"1"');
   });
 
-  it("presentation covers the screen and gives focus back to its button", async () => {
+  it("presentation is the page over the whole window, in the same tab: no shell, no dialog, no fullscreen (EM 2026-11-29)", async () => {
+    // The Fullscreen API is gone (Safari painted the fullscreen page over the presentation): a stub
+    // that must never be called.
+    const requestFullscreen = vi.fn(() => Promise.resolve());
+    document.documentElement.requestFullscreen = requestFullscreen;
+    try {
+      fakeApi(OWNER, [DRAW]);
+      const user = userEvent.setup();
+      const history = createMemoryHistory({ initialEntries: [`/vong-quay/${D1}`] });
+      render(<App history={history} />);
+      const open = await screen.findByRole("button", { name: "Trình chiếu" });
+      expect(screen.getByRole("navigation", { name: "Chính" })).toBeInTheDocument();
+      await user.click(open);
+      const show = await screen.findByRole("region", { name: "Tri ân 20/11" });
+      expect(history.location.pathname).toBe(`/vong-quay/${D1}`);
+      expect(history.location.search).toBe("?xem=trinh-chieu");
+      // The shell steps aside: no sidebar, top bar or tab bar; the presentation is the page.
+      expect(screen.queryByRole("navigation", { name: "Chính" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("navigation", { name: "Thanh điều hướng" })).not.toBeInTheDocument();
+      expect(screen.queryByRole("banner")).not.toBeInTheDocument();
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      expect(within(show).getByRole("heading", { level: 1, name: "Tri ân 20/11" })).toBeInTheDocument();
+      expect(within(show).getByRole("combobox", { name: "Giải đang quay" })).toHaveValue("q1");
+      await waitFor(() => {
+        expect(within(show).getByRole("button", { name: "Quay" })).toHaveFocus();
+      });
+
+      // "Thoát trình chiếu" goes Back to the page, with the shell and focus on its button.
+      await user.click(within(show).getByRole("button", { name: "Thoát trình chiếu" }));
+      await waitFor(() => {
+        expect(screen.getByRole("button", { name: "Trình chiếu" })).toHaveFocus();
+      });
+      expect(history.location.search).toBe("");
+      expect(screen.getByRole("navigation", { name: "Chính" })).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 1, name: "Tri ân 20/11" })).toBeInTheDocument();
+
+      // Esc leaves it too; so does the browser's Back.
+      await user.click(screen.getByRole("button", { name: "Trình chiếu" }));
+      await screen.findByRole("region", { name: "Tri ân 20/11" });
+      await user.keyboard("{Escape}");
+      await waitFor(() => {
+        expect(screen.queryByRole("region", { name: "Tri ân 20/11" })).not.toBeInTheDocument();
+      });
+      await user.click(screen.getByRole("button", { name: "Trình chiếu" }));
+      await screen.findByRole("region", { name: "Tri ân 20/11" });
+      act(() => {
+        history.back();
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole("region", { name: "Tri ân 20/11" })).not.toBeInTheDocument();
+      });
+      expect(screen.getByRole("navigation", { name: "Chính" })).toBeInTheDocument();
+      expect(requestFullscreen).not.toHaveBeenCalled();
+    } finally {
+      // jsdom has no Fullscreen API: drop the stub so the other tests see none.
+      Reflect.deleteProperty(document.documentElement, "requestFullscreen");
+    }
+  });
+
+  it("a link to the presentation opens it; leaving it stays on the program", async () => {
     fakeApi(OWNER, [DRAW]);
     const user = userEvent.setup();
-    at(`/vong-quay/${D1}`);
-    const open = await screen.findByRole("button", { name: "Trình chiếu" });
-    await user.click(open);
-    const show = await screen.findByRole("dialog", { name: "Tri ân 20/11" });
-    expect(within(show).getByRole("combobox", { name: "Giải đang quay" })).toHaveValue("q1");
-    expect(within(show).getByRole("button", { name: "Quay" })).toBeInTheDocument();
+    const history = createMemoryHistory({ initialEntries: [`/vong-quay/${D1}?xem=trinh-chieu`] });
+    render(<App history={history} />);
+    const show = await screen.findByRole("region", { name: "Tri ân 20/11" });
+    expect(screen.queryByRole("navigation", { name: "Chính" })).not.toBeInTheDocument();
     await user.click(within(show).getByRole("button", { name: "Thoát trình chiếu" }));
-    await waitFor(() => {
-      expect(open).toHaveFocus();
-    });
-    expect(screen.queryByRole("dialog", { name: "Tri ân 20/11" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Trình chiếu" })).toBeInTheDocument();
+    expect(history.location.pathname).toBe(`/vong-quay/${D1}`);
+    expect(history.location.search).toBe("");
   });
 
-  it("opens the presentation only once the page is fullscreen, so it sits above the page (EM: Safari)", async () => {
-    // Top-layer order: Safari paints the fullscreen page over a dialog shown before it (the EM's
-    // MacBook 2026-11-29: an empty stage card where the wheel should be). jsdom has neither API.
-    // In StrictMode, as the app runs: the effect runs twice, and like a browser the stub refuses a
-    // second request at once (the click's user gesture is spent).
-    const order: string[] = [];
-    let enter: () => void = () => undefined;
-    const root = document.documentElement;
-    const showModal = vi.fn(function (this: HTMLDialogElement) {
-      order.push("dialog");
-      this.setAttribute("open", "");
-    });
-    root.requestFullscreen = vi.fn(() => {
-      order.push("fullscreen");
-      if (order.filter((o) => o === "fullscreen").length > 1) return Promise.reject(new TypeError("no user gesture"));
-      return new Promise<void>((resolve) => {
-        enter = resolve;
-      });
-    });
-    // jsdom may lack showModal: swap the property itself and put back what was there.
-    const before = Object.getOwnPropertyDescriptor(HTMLDialogElement.prototype, "showModal");
-    Object.defineProperty(HTMLDialogElement.prototype, "showModal", { configurable: true, writable: true, value: showModal });
-    try {
-      fakeApi(OWNER, [DRAW]);
-      const user = userEvent.setup();
-      render(
-        <StrictMode>
-          <App history={createMemoryHistory({ initialEntries: [`/vong-quay/${D1}`] })} />
-        </StrictMode>,
-      );
-      await user.click(await screen.findByRole("button", { name: "Trình chiếu" }));
-      expect(order).toEqual(["fullscreen"]);
-      expect(screen.queryByRole("dialog", { name: "Tri ân 20/11" })).not.toBeInTheDocument();
-      await act(async () => {
-        enter();
-        await Promise.resolve();
-      });
-      expect(order).toEqual(["fullscreen", "dialog"]);
-      expect(await screen.findByRole("dialog", { name: "Tri ân 20/11" })).toBeInTheDocument();
-    } finally {
-      // jsdom has no Fullscreen API: drop the stub so the other tests see none.
-      Reflect.deleteProperty(root, "requestFullscreen");
-      if (before) Object.defineProperty(HTMLDialogElement.prototype, "showModal", before);
-      else Reflect.deleteProperty(HTMLDialogElement.prototype, "showModal");
-    }
-  });
-
-  it("a refused fullscreen still opens the presentation over the window", async () => {
-    const root = document.documentElement;
-    root.requestFullscreen = vi.fn(() => Promise.reject(new TypeError("not allowed")));
-    try {
-      fakeApi(OWNER, [DRAW]);
-      const user = userEvent.setup();
-      at(`/vong-quay/${D1}`);
-      await user.click(await screen.findByRole("button", { name: "Trình chiếu" }));
-      expect(await screen.findByRole("dialog", { name: "Tri ân 20/11" })).toBeInTheDocument();
-    } finally {
-      // jsdom has no Fullscreen API: drop the stub so the other tests see none.
-      Reflect.deleteProperty(root, "requestFullscreen");
-    }
+  it("in the presentation, Esc on the winner's popup closes only the popup; the spin keeps the view", async () => {
+    fakeApi(OWNER, [DRAW]);
+    at(`/vong-quay/${D1}?xem=trinh-chieu`);
+    const show = await screen.findByRole("region", { name: "Tri ân 20/11" });
+    vi.useFakeTimers();
+    fireEvent.click(within(show).getByRole("button", { name: "Quay" }));
+    // Not while the wheel turns: it turns on the stage it started on.
+    fireEvent.keyDown(document, { key: "Escape" });
+    fireEvent.click(within(show).getByRole("button", { name: "Thoát trình chiếu" }));
+    expect(within(show).getByRole("button", { name: "Thoát trình chiếu" })).toHaveAttribute("aria-disabled", "true");
+    await act(() => vi.advanceTimersByTimeAsync(SPIN_MS + 600));
+    const popup = screen.getByRole("dialog", { name: "Chúc mừng" });
+    expect(popup).toHaveClass("is-big");
+    expect(screen.getByRole("region", { name: "Tri ân 20/11" })).toBe(show);
+    // The browser closes a modal dialog on Esc; the keydown reaches the document first.
+    fireEvent.keyDown(popup, { key: "Escape" });
+    fireEvent(popup, new Event("close"));
+    await act(() => vi.advanceTimersByTimeAsync(50));
+    expect(screen.queryByRole("dialog", { name: "Chúc mừng" })).not.toBeInTheDocument();
+    expect(screen.getByRole("region", { name: "Tri ân 20/11" })).toBeInTheDocument();
   });
 
   it("the side column's tabs move with ← →, keep the choice in the URL, and show their counts", async () => {

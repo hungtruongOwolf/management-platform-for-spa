@@ -1,14 +1,17 @@
-import { useEffect, useEffectEvent, useId, useRef, useState, type RefObject } from "react";
-import { useModalDialog } from "../../components/useModalDialog";
+import { useEffect, useEffectEvent, useId, type RefObject } from "react";
 import { Stage } from "./Stage";
 import type { LuckyDrawDetail, Prize } from "./types";
 import type { Spin } from "./useSpin";
 import { PrizeHeading, WinRow, winsByPrize } from "./WinRow";
 
 /**
- * "Trình chiếu" (US7): the stage over the whole screen for a TV or a projector. A modal dialog
- * (top layer, focus kept inside, Esc closes) and the page fullscreen when the browser allows it;
- * leaving fullscreen (Esc) leaves the presentation too. The page gives focus back to its button.
+ * "Trình chiếu" (US7): the stage over the whole window for a TV or a projector. A view of the
+ * program's page (`?xem=trinh-chieu`), in the same tab: the shell hides its sidebar and bars
+ * (useBareShell) and this fills the window (EM 2026-11-29: "ra 1 page to trong page của chúng ta").
+ * Neither a dialog over the page nor the Fullscreen API: on the EM's MacBook, Safari painted the
+ * fullscreen page over the presentation's dialog. The browser's own full screen (F11) stays the
+ * room's choice. Esc, "Thoát trình chiếu" or the browser's Back leaves it; not while the wheel
+ * turns.
  */
 export function Presentation({
   draw,
@@ -25,59 +28,34 @@ export function Presentation({
   onPick: (prizeId: string) => void;
   onClose: () => void;
 }) {
-  // Shown once the page is fullscreen (or refused it): fullscreen puts the page in the top layer, and
-  // Safari paints it over a dialog shown before it (the EM's MacBook 2026-11-29: the page's empty
-  // stage card over the wheel). Shown after, the dialog is above it in every browser.
-  const [ready, setReady] = useState(false);
-  const ref = useModalDialog(ready);
   const titleId = useId();
   const leave = useEffectEvent(onClose);
-  // Asked once per presentation. A second request (StrictMode runs the effect twice) has no user
-  // gesture left and is refused at once, which would show the dialog before the page is fullscreen.
-  const fullscreen = useRef<Promise<boolean> | null>(null);
 
   useEffect(() => {
-    const root = document.documentElement;
-    let entered = false;
-    let live = true;
-    const left = () => {
-      if (entered && !document.fullscreenElement) leave();
+    const onKey = (e: KeyboardEvent) => {
+      // A popup over it (the winner, a sheet, the command palette) takes Esc for itself.
+      if (e.key === "Escape" && !e.defaultPrevented && !document.querySelector("dialog[open]")) leave();
     };
-    document.addEventListener("fullscreenchange", left);
-    fullscreen.current ??=
-      typeof root.requestFullscreen === "function"
-        ? root.requestFullscreen().then(
-            () => true,
-            // Refused (iframe, iOS Safari): the dialog still covers the window.
-            () => false,
-          )
-        : Promise.resolve(false);
-    void fullscreen.current.then((ok) => {
-      if (!live) return;
-      entered = ok;
-      setReady(true);
-    });
+    document.addEventListener("keydown", onKey);
     return () => {
-      live = false;
-      document.removeEventListener("fullscreenchange", left);
-      if (document.fullscreenElement) void document.exitFullscreen().catch(() => undefined);
+      document.removeEventListener("keydown", onKey);
     };
   }, []);
 
   return (
-    <dialog ref={ref} className="ld-present chrome" aria-labelledby={titleId} onClose={onClose}>
+    <section className="ld-present chrome" aria-labelledby={titleId}>
       <div className="ld-present-head">
-        <h2 id={titleId} className="ld-present-title">
+        <h1 id={titleId} className="ld-present-title">
           {draw.name}
-        </h2>
-        <button type="button" className="btn btn-secondary" onClick={onClose}>
+        </h1>
+        <button type="button" className="btn btn-secondary" aria-disabled={spin.busy || undefined} onClick={onClose}>
           Thoát trình chiếu
         </button>
       </div>
       <Stage draw={draw} prize={prize} spin={spin} pick={onPick} buttonRef={buttonRef}>
         <PresentationWins draw={draw} fresh={spin.shownId} />
       </Stage>
-    </dialog>
+    </section>
   );
 }
 
@@ -90,9 +68,9 @@ function PresentationWins({ draw, fresh }: { draw: LuckyDrawDetail; fresh: strin
   const groups = winsByPrize(draw);
   return (
     <section className="ld-present-wins" aria-labelledby={`${id}-title`}>
-      <h3 id={`${id}-title`} className="ld-present-wins-title">
+      <h2 id={`${id}-title`} className="ld-present-wins-title">
         Danh sách trúng thưởng
-      </h3>
+      </h2>
       <div className="ld-scroll" role="region" aria-labelledby={`${id}-title`} tabIndex={0}>
         {groups.length === 0 ? (
           <p className="empty-note">Chưa có ai trúng.</p>
@@ -100,7 +78,7 @@ function PresentationWins({ draw, fresh }: { draw: LuckyDrawDetail; fresh: strin
           <div className="ld-groups">
             {groups.map(({ prize, wins }) => (
               <section key={prize.id} className="ld-group" aria-label={prize.name}>
-                <PrizeHeading prize={prize} level={4} />
+                <PrizeHeading prize={prize} level={3} />
                 <ul className="ld-wins">
                   {wins.map((w) => (
                     <WinRow key={w.result.id} win={w} fresh={w.result.id === fresh} />

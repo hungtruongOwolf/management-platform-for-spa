@@ -1,15 +1,18 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Link, useNavigate, useParams } from "@tanstack/react-router";
-import { useCallback, useRef, useState } from "react";
+import { Link, useNavigate, useParams, useRouter } from "@tanstack/react-router";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Icon } from "../../app/Icon";
+import { useBareShell } from "../../app/inShell";
 import { PageHeader } from "../../app/PageHeader";
 import { RowMenu } from "../../components/RowMenu";
 import { ApiError } from "../../lib/api";
+import { useSearchState } from "../../lib/searchState";
 import { ErrorState } from "../reports/ui";
 import { LIST_KEY, deleteDraw, drawKey, drawQuery, forfeitResult, renameDraw } from "./api";
 import { currentPrize, wins } from "./draw";
 import "./messages";
 import { Presentation } from "./Presentation";
+import { drawSearch } from "./search";
 import { ConfirmSheet, NameSheet } from "./sheets";
 import { Stage } from "./Stage";
 import { SidePanels } from "./SidePanels";
@@ -66,9 +69,16 @@ type Open = "rename" | "delete" | "summary" | { forfeit: string } | null;
 function Program({ draw: live }: { draw: LuckyDrawDetail }) {
   const queryClient = useQueryClient();
   const navigate = useNavigate();
+  const router = useRouter();
   const [open, setOpen] = useState<Open>(null);
   const [picked, setPicked] = useState<string | null>(null);
-  const [presenting, setPresenting] = useState(false);
+  // The presentation (US7) is a view of this page in the URL, not a dialog: Back leaves it, a link
+  // opens it, and this screen stays mounted, so the prize, the spin and its popup carry over.
+  const [search, setSearch] = useSearchState(drawSearch);
+  const presenting = search.xem === "trinh-chieu";
+  useBareShell(presenting);
+  /** Opened from this screen: leaving goes Back, so "Thoát" and the browser's Back agree. */
+  const pushed = useRef(false);
   const presentButton = useRef<HTMLButtonElement>(null);
   const close = () => {
     setOpen(null);
@@ -116,74 +126,87 @@ function Program({ draw: live }: { draw: LuckyDrawDetail }) {
     setOpen({ forfeit: resultId });
   };
   const forfeiting = open !== null && typeof open === "object" ? wins(draw).find((w) => w.result.id === open.forfeit) : undefined;
-  const stopPresenting = () => {
-    setPresenting(false);
-    requestAnimationFrame(() => presentButton.current?.focus());
+  const startPresenting = () => {
+    if (spin.busy) return;
+    pushed.current = true;
+    setSearch({ xem: "trinh-chieu" }, { push: true });
   };
+  const stopPresenting = () => {
+    // The wheel turns on the stage it started on.
+    if (spin.busy) return;
+    if (pushed.current) {
+      pushed.current = false;
+      router.history.back();
+    } else setSearch({ xem: "trang" });
+  };
+  // Focus follows the view, however it changed (button, Esc, Back): into the presentation on its
+  // "Quay", ready for Enter; back on the page on "Trình chiếu".
+  const shown = useRef(presenting);
+  useEffect(() => {
+    if (shown.current === presenting) return;
+    shown.current = presenting;
+    (presenting ? spinButton : presentButton).current?.focus();
+  }, [presenting]);
 
   return (
     <div className="ld-page">
-      <PageHeader title={draw.name} breadcrumbs={CRUMBS}>
-        <button
-          ref={presentButton}
-          type="button"
-          className="btn btn-secondary"
-          aria-disabled={spin.busy || undefined}
-          onClick={() => {
-            if (!spin.busy) setPresenting(true);
-          }}
-        >
-          <Icon name="monitor" className="size-4" />
-          Trình chiếu
-        </button>
-        <RowMenu
-          label="Thao tác với chương trình"
-          items={[
-            {
-              label: "Đổi tên",
-              onSelect: () => {
-                rename.reset();
-                setOpen("rename");
-              },
-            },
-            {
-              label: "Xóa chương trình",
-              danger: true,
-              onSelect: () => {
-                remove.reset();
-                setOpen("delete");
-              },
-            },
-          ]}
-        />
-      </PageHeader>
-
-      {/* No summary card on top any more: the same winners are in the "Trúng thưởng" tab (EM
-          2026-11-28: "xuất hiện 2 lần người trúng thưởng"); "Xem tổng kết" opens the sheet. */}
-      <div className="ld-grid">
-        {presenting ? (
-          <div className="ld-stage chrome" aria-hidden="true" />
-        ) : (
-          <Stage draw={draw} prize={prize} spin={spin} buttonRef={spinButton} />
-        )}
-        <SidePanels
-          draw={draw}
-          current={prize}
-          locked={spin.busy}
-          fresh={spin.shownId}
-          onPick={setPicked}
-          onForfeit={askForfeit}
-          onSummary={() => {
-            setOpen("summary");
-          }}
-        />
-      </div>
-
-      {presenting && (
+      {presenting ? (
         <Presentation draw={draw} prize={prize} spin={spin} buttonRef={spinButton} onPick={setPicked} onClose={stopPresenting} />
+      ) : (
+        <>
+          <PageHeader title={draw.name} breadcrumbs={CRUMBS}>
+            <button
+              ref={presentButton}
+              type="button"
+              className="btn btn-secondary"
+              aria-disabled={spin.busy || undefined}
+              onClick={startPresenting}
+            >
+              <Icon name="monitor" className="size-4" />
+              Trình chiếu
+            </button>
+            <RowMenu
+              label="Thao tác với chương trình"
+              items={[
+                {
+                  label: "Đổi tên",
+                  onSelect: () => {
+                    rename.reset();
+                    setOpen("rename");
+                  },
+                },
+                {
+                  label: "Xóa chương trình",
+                  danger: true,
+                  onSelect: () => {
+                    remove.reset();
+                    setOpen("delete");
+                  },
+                },
+              ]}
+            />
+          </PageHeader>
+
+          {/* No summary card on top any more: the same winners are in the "Trúng thưởng" tab (EM
+              2026-11-28: "xuất hiện 2 lần người trúng thưởng"); "Xem tổng kết" opens the sheet. */}
+          <div className="ld-grid">
+            <Stage draw={draw} prize={prize} spin={spin} buttonRef={spinButton} />
+            <SidePanels
+              draw={draw}
+              current={prize}
+              locked={spin.busy}
+              fresh={spin.shownId}
+              onPick={setPicked}
+              onForfeit={askForfeit}
+              onSummary={() => {
+                setOpen("summary");
+              }}
+            />
+          </div>
+        </>
       )}
+
       {winner !== null && (
-        // After the presentation in the tree: shown later, it sits above it in the top layer.
         <WinnerDialog
           draw={draw}
           resultId={winner}

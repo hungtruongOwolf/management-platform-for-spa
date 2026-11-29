@@ -72,6 +72,14 @@
   margin-inline: auto;
   padding: 20px 16px calc(var(--tabbar-h) + 28px);
 }
+/* A screen over the whole window (useBareShell, AppShell hides the bars): no rail, no gutters. */
+.shell[data-bare] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.shell[data-bare] .shell-content {
+  max-width: none;
+  padding: 0;
+}
 /* The skip link lands focus on <main> (tabindex -1): a ring around the whole page says nothing. */
 .shell-content:focus,
 .admin-main:focus {

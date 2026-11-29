@@ -13,7 +13,7 @@ import { longDate } from "../lib/format";
 import { mayOpen } from "./access";
 import { BrandLogo } from "./BrandLogo";
 import { Icon } from "./Icon";
-import { InShell } from "./inShell";
+import { InShell, ShellBare } from "./inShell";
 import { navFor, navKey, tabsFor, type NavGroup, type NavItem } from "./nav";
 
 /** A tab inside a screen links with its search and is active only on exactly that search. */
@@ -146,6 +146,8 @@ export function AppShell() {
   const [collapsed, setCollapsed] = useState(readSidebarCollapsed);
   const [palette, setPalette] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  // A screen over the whole window (useBareShell): the bars step aside, the screen stays mounted.
+  const [bare, setBare] = useState(false);
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const href = useRouterState({ select: (s) => s.location.href });
 
@@ -213,10 +215,10 @@ export function AppShell() {
   };
 
   return (
-    <div className="shell">
+    <div className="shell" data-bare={bare || undefined}>
       <SkipLink target="main" />
       {/* The focus ring switches to the bright gold: the standard one is too dark on maroon. */}
-      <aside className="sidebar chrome" data-collapsed={collapsed || undefined}>
+      <aside className="sidebar chrome" data-collapsed={collapsed || undefined} hidden={bare}>
         <Link
           to="/"
           className="sidebar-brand"
@@ -240,7 +242,7 @@ export function AppShell() {
       </aside>
 
       <div className="shell-main">
-        <header className="topbar">
+        <header className="topbar" hidden={bare}>
           <Link
             to="/"
             className="topbar-brand"
@@ -274,14 +276,16 @@ export function AppShell() {
 
         <main id="main" tabIndex={-1} className="shell-content">
           <div key={pathname} className={navigated ? "page-enter" : undefined}>
-            <InShell value>
-              <Outlet />
-            </InShell>
+            <ShellBare value={setBare}>
+              <InShell value>
+                <Outlet />
+              </InShell>
+            </ShellBare>
           </div>
         </main>
       </div>
 
-      <nav aria-label="Thanh điều hướng" className="tabbar chrome">
+      <nav aria-label="Thanh điều hướng" className="tabbar chrome" hidden={bare}>
         {tabs.map((t) => (
           <Link
             key={navKey(t)}
