@@ -1115,3 +1115,9 @@ GitHub Actions hết phút miễn phí của tháng (repo private, gói Free); m
 - `SPIN_MS` 6000 → 10000; cú quay thường 5 → 8 vòng để tốc độ đỉnh giữ như cũ (~11,4°/khung ở 60 Hz, test trần 13°); vòng cuối ~4,8 s (test ≥ 4,5 s). Reduced motion vẫn 3 vòng, cùng 10 s. Keyframe nhòe giữ nguyên tỉ lệ (đậm tới ~3 s, tắt ở ~5,8 s).
 - E2E: popup chờ 20 s (thay 15 s), test chính 170 s (thay 150 s; ba cú quay trên UI).
 - Chi tiết: [spec AC4.3](wiki/product/specs/lucky-draw.md), [design/lucky-draw](wiki/design/lucky-draw.md).
+
+## [2026-11-29] build | Demo seed: hôm nay luôn có lượt để hủy / sửa
+- CI trên `main` đỏ từ 2026-11-28 17:21Z: `demo_seed` `a_full_scenario_covers_every_category_through_the_use_cases` không thấy lượt `voided` trên Quầy hôm nay.
+- Nguyên nhân: số lượt hôm nay theo giờ chạy (`today_minutes`). Lúc 00:21 hay 08:21 giờ VN chỉ có 3 lượt, 2 lượt là khách cố định (khách 0, khách bán lại gói), nên chỉ một lượt bốc ngẫu nhiên gánh cả ba kịch bản hủy / "Sửa lượt" có tiền / không tiền. Khi lượt đó là khách sổ giấy, hôm nay không có gì để hủy.
+- Sửa `demo/plan.rs`: hôm nay bốc thêm khách tới khi đủ 3 khách được phép có kịch bản (`scriptable`: không phải khách sổ giấy, vãng lai, hay khách bán lại gói). Test unit mới: 40 seed × (00:00–00:20, 07:55–08:20), cả ba kịch bản đều có hôm nay.
+- Local: build Rust bị dừng vì máy thiếu RAM; test Rust chạy trên CI.
