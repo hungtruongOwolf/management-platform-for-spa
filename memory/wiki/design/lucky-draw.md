@@ -1,7 +1,7 @@
 ---
 title: Thiết kế UI — Vòng quay may mắn
 updated: 2026-11-29
-sources: [raw/2026-11-27-em-request-lucky-draw.md, raw/2026-11-28-em-lucky-draw-layout-feedback.md, raw/2026-11-28-em-spin-6s.md, raw/2026-11-28-em-wheel-stutter.md, raw/2026-11-29-em-spin-10s.md]
+sources: [raw/2026-11-27-em-request-lucky-draw.md, raw/2026-11-28-em-lucky-draw-layout-feedback.md, raw/2026-11-28-em-spin-6s.md, raw/2026-11-28-em-wheel-stutter.md, raw/2026-11-29-em-spin-10s.md, raw/2026-11-29-em-presentation-other-machine.md]
 related: [../product/specs/lucky-draw.md, ../architecture/lucky-draw.md, design-system.md, ../architecture/frontend.md]
 ---
 
@@ -69,7 +69,7 @@ EM: "mỗi lần 1 người trúng thưởng thì pop up lên cái thông báo c
 | Tổng kết chương trình (rộng) | số suất đã trao; theo từng giải: đầu nhóm (tên, chip, "Đã trao a/b") + thẻ `WinRow` của người trúng; "Còn 2 suất “…” — không còn người phù hợp" / "Còn n suất chưa quay"; dòng "Vắng mặt, đã trả giải: …"; "Tải danh sách (CSV)". Mở từ "Xem tổng kết" của popup ở lượt làm `finished = true` (không tự mở cùng popup) hoặc của tab Trúng thưởng. **Không còn card Tổng kết ở đầu trang** (EM 2026-11-28: người trúng hiện hai lần, "lược bỏ đi cái ở trên đầu") |
 
 ## 6. Trình chiếu (US7)
-- `<dialog>` modal (top layer, focus trong hộp thoại) phủ cả cửa sổ + `document.documentElement.requestFullscreen()` khi được phép (bị từ chối thì vẫn phủ cửa sổ). Esc: thoát toàn màn hình → thoát trình chiếu; focus về nút "Trình chiếu". Không mở được trong lúc đang quay.
+- `<dialog>` modal (top layer, focus trong hộp thoại) phủ cả cửa sổ + `document.documentElement.requestFullscreen()` khi được phép (bị từ chối thì vẫn phủ cửa sổ). **Thứ tự (EM 2026-11-29, MacBook):** xin toàn màn hình trước, vào xong (hoặc bị từ chối) mới `showModal()`. Toàn màn hình đưa trang vào top layer. Safari / WebKit vẽ trang đè lên hộp thoại mở trước nó (thấy khung sân khấu trống của trang thay vì vòng quay); Chrome thì không. Chỉ xin một lần cho mỗi lượt trình chiếu: StrictMode chạy effect hai lần, lần xin thứ hai không còn user gesture nên bị từ chối ngay, và nếu không chặn thì hộp thoại sẽ mở trước khi trang vào toàn màn hình. Test: `LuckyDraw.test.tsx` kiểm thứ tự trong StrictMode. CI chỉ chạy Chromium; kiểm WebKit bằng Playwright WebKit trên máy lead. Esc: thoát toàn màn hình → thoát trình chiếu; focus về nút "Trình chiếu". Không mở được trong lúc đang quay.
 - Nền cả màn = chrome; trên cùng tên chương trình + "Thoát trình chiếu"; sân khấu bên trong có **select "Giải đang quay"** (`<select>` gốc; giải không quay được: `disabled` kèm lý do; danh sách mở ra được làm lại toàn app ở PR riêng bằng `appearance: base-select`, màn này chỉ đặt kích thước ô).
 - **EM 2026-11-28** ("vòng tròn thì điều chỉnh để nó fit vào chứ không phải scroll", "lúc thì cách lề quá nhiều"): hộp thoại không cuộn (`overflow: hidden`), lề đều 24px bốn phía. Màn ngang (sân khấu ≥ 5 : 4): vòng quay sát lề trái, rộng `min(100cqw − 20rem − 24px, 100cqh × 466 / 481)` (cao hết màn trừ đầu trang), cột phải: ô chọn giải, nút, rồi **card trắng "Danh sách trúng thưởng"** (thẻ `WinRow` theo giải) cao hết phần còn lại, **cuộn bên trong**. Màn dọc: giải → vòng → nút → danh sách (32 % chiều cao). Đo: vòng 0,91 chiều cao màn ở 1920 × 1080, 0,86 ở 1536 × 730, hộp thoại cuộn 0. Người trúng: popup cỡ TV đè lên trình chiếu.
 
