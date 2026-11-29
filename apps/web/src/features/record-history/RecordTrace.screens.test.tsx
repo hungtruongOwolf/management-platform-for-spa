@@ -172,9 +172,13 @@ describe("Lịch sử khách", () => {
     expect(time).toHaveAttribute("aria-expanded", "false");
     await user.click(time);
     expect(time).toHaveAttribute("aria-expanded", "true");
-    const region = document.getElementById(time.getAttribute("aria-controls") ?? "");
-    expect(region).not.toBeNull();
-    expect(await within(region as HTMLElement).findByText(/^Ghi bởi Hà · 10:07/)).toBeInTheDocument();
+    // The region comes with the lazy record-history chunk: under a loaded run it lands a beat later.
+    const region = await waitFor(() => {
+      const found = document.getElementById(time.getAttribute("aria-controls") ?? "");
+      expect(found).not.toBeNull();
+      return found as HTMLElement;
+    });
+    expect(await within(region).findByText(/^Ghi bởi Hà · 10:07/)).toBeInTheDocument();
     expect(urls(spy)).toContain("/api/v1/record-history/visit/vb");
     await user.click(time);
     expect(time).toHaveAttribute("aria-expanded", "false");

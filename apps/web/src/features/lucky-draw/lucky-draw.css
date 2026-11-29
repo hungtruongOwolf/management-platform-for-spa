@@ -401,8 +401,8 @@
     opacity: 0;
     will-change: opacity;
   }
-  /* Follows the speed of `SPIN` (angles.ts): full while it holds ~10–12° a frame (0–1.8 s), gone by
-   * ~3.5 s, where it is under 3° a frame and the eye can follow the lotus motifs. */
+  /* Follows the speed of `SPIN` (angles.ts): full while it holds ~10–11° a frame (0–3 s), gone by
+   * ~5.8 s, where it is under 3° a frame and the eye can follow the lotus motifs. */
   @keyframes ld-wheel-blur {
     0%,
     30% {
