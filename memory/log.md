@@ -1134,3 +1134,22 @@ GitHub Actions hết phút miễn phí của tháng (repo private, gói Free); m
 - Nguyên nhân: hộp thoại `showModal()` trước, rồi `documentElement.requestFullscreen()` đưa trang vào top layer **sau** nó, và WebKit vẽ trang lên trên. Probe: hộp thoại mở *sau* khi trang toàn màn hình thì nằm trên, ở cả WebKit lẫn Chromium. Lần sửa đầu (chờ promise) vẫn đỏ trên bản dev: StrictMode xin lần hai, bị từ chối ngay vì hết user gesture, nên hộp thoại mở sớm.
 - Sửa `Presentation.tsx`: xin toàn màn hình một lần (`useRef` giữ promise), mở hộp thoại khi promise xong (vào được hoặc bị từ chối).
 - Test: `LuckyDraw.test.tsx` +2 (thứ tự fullscreen → dialog trong StrictMode, stub từ chối lần xin thứ hai; bị từ chối vẫn mở). Mutation-check: code cũ và bản sửa không có `??=` đều đỏ. Playwright WebKit + Chromium 3 cỡ màn xanh; quay trong trình chiếu thì popup người trúng nằm trên; "Thoát trình chiếu" thoát toàn màn hình, focus về nút. Lint, typecheck, vitest web 678.
+
+## [2026-11-29] build | Vòng quay: trình chiếu là một trang trong app, không full màn hình
+- EM ([raw](raw/2026-11-29-em-presentation-as-page.md)) đổi hướng sau #224: trình chiếu là một trang lớn ngay trong app, cùng tab, không bật toàn màn hình.
+- Làm:
+  - `?xem=trinh-chieu` trên `/vong-quay/$drawId` (`search.ts` `xem`);
+  - `useBareShell` (`app/inShell.ts`): AppShell ẩn sidebar / topbar / tab bar (`hidden`) và bỏ lề (`.shell[data-bare]`);
+  - `Presentation.tsx` thành `<section>` cao `100dvh`, bỏ `<dialog>` và `requestFullscreen` (gỡ luôn phần sửa thứ tự của #224);
+  - màn chương trình giữ nguyên, không remount: giải, cú quay, popup giữ khi vào / ra;
+  - Back của trình duyệt thoát. Esc thoát, trừ khi đang có hộp thoại mở. Không vào / ra lúc đang quay.
+- Test: `LuckyDraw.test.tsx` thay 3 test cũ bằng 3 test mới:
+  - trang trình chiếu không có shell, không có dialog, không gọi fullscreen; ra bằng "Thoát", Esc hoặc Back, focus về đúng chỗ;
+  - mở từ link `?xem=trinh-chieu`;
+  - Esc trên popup chỉ đóng popup; lúc đang quay không thoát được.
+- Mutation-check: bỏ `useBareShell`, bỏ kiểm tra `dialog[open]`, bỏ chặn lúc đang quay — cả ba đều đỏ.
+- E2E `lucky-draw.spec.ts`: region thay dialog, URL, sidebar ẩn, khối trình chiếu đúng bằng viewport, `fullscreenElement` null, ra thì sidebar hiện lại.
+- Playwright với mock API (WebKit + Chromium; 1440×900, 1280×800, 390×844):
+  - phủ kín cửa sổ, không cuộn, sidebar / topbar `display: none`, không fullscreen;
+  - popup nằm trên, Esc chỉ đóng popup; "Thoát" về trang, focus vào "Trình chiếu".
+- Lint, typecheck, vitest web 678.

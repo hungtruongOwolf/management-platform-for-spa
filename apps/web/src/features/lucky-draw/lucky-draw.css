@@ -674,27 +674,16 @@
   }
 
   /*
-   * --- Presentation: the stage over the whole screen (US7) ----------------------------------------
+   * --- Presentation: the stage over the whole window (US7) ----------------------------------------
+   * A view of the page with the shell's bars hidden (Presentation.tsx), exactly the window's height.
    * Even 24px gutters all round; the wheel fits the screen (never scrolls, EM 2026-11-28); beside it
    * the prize, the button and the winners, whose panel scrolls inside. Phones: stacked.
    */
   .ld-present {
-    width: 100%;
-    max-width: none;
-    height: 100%;
-    max-height: none;
-    padding: 0;
-    margin: 0;
-    border: 0;
-    overflow: hidden;
-    inset: 0;
-  }
-  .ld-present[open] {
     display: grid;
+    height: 100dvh;
     grid-template-rows: auto minmax(0, 1fr);
-  }
-  .ld-present::backdrop {
-    background: var(--chrome-bg);
+    overflow: hidden;
   }
   .ld-present-head {
     display: flex;
