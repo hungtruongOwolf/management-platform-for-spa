@@ -117,8 +117,8 @@ describe("spin (US4)", () => {
     const stage = await screen.findByRole("region", { name: "Vòng quay" });
     vi.useFakeTimers();
     fireEvent.click(within(stage).getByRole("button", { name: "Quay" }));
-    // The wheel turns at the press: 5 turns in 6 s (EM 2026-11-28: "tầm 6s thôi"), with the motion
-    // blur fading over the same 6 s.
+    // The wheel turns at the press: 8 turns in 10 s (EM 2026-11-29: "tăng lên 10s"), with the motion
+    // blur fading over the same 10 s.
     const disk = diskOf(stage);
     expect(disk.style.getPropertyValue("transition")).toContain(`${String(SPIN_MS)}ms ${SPIN.ease}`);
     expect(blurOf(stage).style.getPropertyValue("animation")).toBe(`ld-wheel-blur ${String(SPIN_MS)}ms linear both`);
